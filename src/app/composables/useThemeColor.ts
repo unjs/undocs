@@ -40,7 +40,7 @@
  * see the `mounted` gate in `ThemeColorPicker.vue`.
  */
 import { reactive, watch } from "vue";
-import { EMBED_STYLE_ID } from "@app/embed-theme.ts";
+import { EMBED_STYLE_ID, EMBED_THEME_EVENT } from "@app/embed-theme.ts";
 import { readStorage, writeStorage } from "@app/utils/storage.ts";
 import {
   isThemeColor,
@@ -100,6 +100,11 @@ function apply(): void {
 function init(): void {
   if (_initialized || typeof window === "undefined") return;
   _initialized = true;
+
+  // A payload the embedder posts later (`EMBED_MESSAGE_TYPE`) can pin it too.
+  window.addEventListener(EMBED_THEME_EVENT, () => {
+    if (embedPinnedBrand()) state.forced = true;
+  });
 
   if (embedPinnedBrand()) {
     state.forced = true;

@@ -23,7 +23,9 @@ import {
   EMBED_HASH_SEPARATOR,
   EMBED_MAX_PAYLOAD,
   EMBED_MAX_VALUE,
+  EMBED_MESSAGE_TYPE,
   EMBED_STYLE_ID,
+  EMBED_THEME_EVENT,
   EMBED_THEME_TOKENS,
   FORCED_MODE_GLOBAL,
 } from "../embed-theme.ts";
@@ -33,6 +35,9 @@ const FETCHING_VALUE = /url\(|image-set\(|element\(/i;
 
 const hash = location.hash;
 const sep = hash.indexOf(EMBED_HASH_SEPARATOR);
+
+/** The embed tag's sheet once a payload has made it; later payloads reuse it. */
+let embedSheet: CSSStyleSheet | null | undefined;
 
 if (sep !== -1) {
   const raw = hash.slice(sep + 1);
@@ -45,24 +50,48 @@ if (sep !== -1) {
   history.replaceState(null, "", location.pathname + location.search + (rest === "#" ? "" : rest));
 
   applyTheme(raw);
+
+  // A themed embed can be re-themed without a reload: its parent posts
+  // `{ type: EMBED_MESSAGE_TYPE, theme: <a payload as in the fragment> }`. A new
+  // fragment cannot do it: the payload is stripped above, so the iframe's URL
+  // no longer matches the parent's `src`, and a new `src` navigates. Only the
+  // direct parent is heard, and only by a page loaded with a payload, so a
+  // visit to the site itself pays nothing; a message can do no more than the
+  // fragment it stands in for.
+  if (window.parent !== window) {
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (event.source !== window.parent || !data || data.type !== EMBED_MESSAGE_TYPE) return;
+      if (typeof data.theme === "string" && applyTheme(data.theme)) {
+        window.dispatchEvent(new Event(EMBED_THEME_EVENT));
+      }
+    });
+  }
 }
 
-function applyTheme(raw: string): void {
-  if (!raw || raw.length > EMBED_MAX_PAYLOAD) return;
+/** Applies a payload, replacing an earlier one's tokens; false if it was refused. */
+function applyTheme(raw: string): boolean {
+  if (!raw || raw.length > EMBED_MAX_PAYLOAD) return false;
 
   let theme: Record<string, unknown>;
   try {
     theme = JSON.parse(atob(raw.replaceAll("-", "+").replaceAll("_", "/")));
   } catch {
-    return;
+    return false;
   }
-  if (!theme || typeof theme !== "object") return;
+  if (!theme || typeof theme !== "object") return false;
 
-  const style = document.createElement("style");
-  style.id = EMBED_STYLE_ID;
-  document.head.append(style);
-  const sheet = style.sheet;
-  if (!sheet) return;
+  // One tag per document, kept where it is across payloads: coming after the
+  // themeColor tag is part of how it wins the cascade.
+  if (embedSheet === undefined) {
+    const style = document.createElement("style");
+    style.id = EMBED_STYLE_ID;
+    document.head.append(style);
+    embedSheet = style.sheet;
+  }
+  const sheet = embedSheet;
+  if (!sheet) return false;
+  while (sheet.cssRules.length) sheet.deleteRule(0);
 
   // Both selectors score (0,3,0) — above tokens.css (`:root`) and above the
   // runtime themeColor tag (`:root:root` / `.dark:root`) — and the dark rule is
@@ -79,6 +108,7 @@ function applyTheme(raw: string): void {
     document.documentElement.classList.toggle("light", !dark);
     (window as any)[FORCED_MODE_GLOBAL] = dark ? "dark" : "light";
   }
+  return true;
 }
 
 function apply(rule: CSSStyleRule, source: unknown): void {

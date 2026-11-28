@@ -21,6 +21,9 @@
  * `d` holds dark-mode overrides; `m` pins the color mode (`"l"` / `"d"`) and
  * reaches `useColorMode` through `FORCED_MODE_GLOBAL`.
  *
+ * A themed embed's parent can later post a new payload (`EMBED_MESSAGE_TYPE`);
+ * the inline program applies it the same way and fires `EMBED_THEME_EVENT`.
+ *
  * This module holds only what BOTH sides need — the inline program and the app
  * (`useColorMode`) — so the two can never disagree about the global's name.
  */
@@ -62,3 +65,14 @@ export const EMBED_MAX_PAYLOAD = 2048;
 
 /** Longest accepted token VALUE. */
 export const EMBED_MAX_VALUE = 64;
+
+/**
+ * `type` of the message a parent posts to re-theme a themed embed:
+ * `{ type: EMBED_MESSAGE_TYPE, theme: "<base64url-json>" }`, the payload as in
+ * the fragment. It replaces the earlier payload's tokens; its `m` pins the mode,
+ * and without one the mode stays as it was.
+ */
+export const EMBED_MESSAGE_TYPE = "undocs:embed-theme";
+
+/** Dispatched on `window` after a message applied a payload, for `useColorMode` and `useThemeColor`. */
+export const EMBED_THEME_EVENT = "undocs:embed-theme";

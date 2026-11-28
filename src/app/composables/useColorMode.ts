@@ -30,7 +30,7 @@
  * `COLOR_MODE_ATTRIBUTE` both programs keep on `<html>` pick which one shows.
  */
 import { reactive, watch } from "vue";
-import { FORCED_MODE_GLOBAL } from "@app/embed-theme.ts";
+import { EMBED_THEME_EVENT, FORCED_MODE_GLOBAL } from "@app/embed-theme.ts";
 import { readStorage, writeStorage } from "@app/utils/storage.ts";
 import {
   COLOR_MODE_ATTRIBUTE,
@@ -64,6 +64,16 @@ function apply(): void {
 function init(): void {
   if (_initialized || typeof window === "undefined") return;
   _initialized = true;
+
+  // The embedder can also pin it later, by message (`EMBED_MESSAGE_TYPE`): the
+  // inline program then sets the class and the global again and fires this.
+  window.addEventListener(EMBED_THEME_EVENT, () => {
+    const now = (window as any)[FORCED_MODE_GLOBAL] as ColorModeValue | undefined;
+    if (now !== "light" && now !== "dark") return;
+    state.forced = true;
+    state.preference = now;
+    apply();
+  });
 
   // An embedder can pin the mode through the URL fragment (`#~<base64url>` with
   // `m: "l" | "d"`); the inline head script in `entry-server.ts` has already
@@ -101,7 +111,8 @@ function init(): void {
   watch(
     () => state.preference,
     (pref) => {
-      writeStorage(STORAGE_KEY, pref);
+      // Not a pin the embedder sent later: that is not the visitor's choice.
+      if (!state.forced) writeStorage(STORAGE_KEY, pref);
       apply();
     },
   );

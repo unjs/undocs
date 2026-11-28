@@ -24,7 +24,7 @@ const EMBED_THEME_SCRIPT = readFileSync(
   fileURLToPath(new URL("../../src/app/inline/embed-theme.js", import.meta.url)),
   "utf8",
 );
-function run(hash: string, opts: { initialClass?: string[] } = {}) {
+function run(hash: string, opts: { initialClass?: string[]; embedded?: boolean } = {}) {
   const rules: { selectorText: string; style: Record<string, string> }[] = [];
 
   const sheet = {
@@ -46,6 +46,9 @@ function run(hash: string, opts: { initialClass?: string[] } = {}) {
         },
       };
       return index;
+    },
+    deleteRule(index: number) {
+      rules.splice(index, 1);
     },
   };
 
@@ -83,7 +86,19 @@ function run(hash: string, opts: { initialClass?: string[] } = {}) {
     },
   };
 
-  const window: Record<string, unknown> = {};
+  const listeners: Record<string, ((event: any) => void)[]> = {};
+  const fired: string[] = [];
+  const parent = {};
+  const window: Record<string, unknown> = {
+    addEventListener(type: string, fn: (event: any) => void) {
+      (listeners[type] ??= []).push(fn);
+    },
+    dispatchEvent(event: Event) {
+      fired.push(event.type);
+      return true;
+    },
+  };
+  window.parent = opts.embedded ? parent : window;
 
   const fn = new Function("window", "document", "location", "history", "atob", EMBED_THEME_SCRIPT);
   fn(window, document, location, history, globalThis.atob);
@@ -92,11 +107,30 @@ function run(hash: string, opts: { initialClass?: string[] } = {}) {
   return {
     replaced,
     styleId: styled?.id,
-    light: (rules[0] as any)?.style?.props as Record<string, string> | undefined,
-    dark: (rules[1] as any)?.style?.props as Record<string, string> | undefined,
-    selectors: rules.map((r) => r.selectorText),
-    classes: [...classes].sort(),
-    forced: window[FORCED_MODE_GLOBAL],
+    get light() {
+      return (rules[0] as any)?.style?.props as Record<string, string> | undefined;
+    },
+    get dark() {
+      return (rules[1] as any)?.style?.props as Record<string, string> | undefined;
+    },
+    get selectors() {
+      return rules.map((r) => r.selectorText);
+    },
+    get forced() {
+      return window[FORCED_MODE_GLOBAL];
+    },
+    get classes() {
+      return [...classes].sort();
+    },
+    get styles() {
+      return head.length;
+    },
+    listening: (listeners.message ?? []).length,
+    fired,
+    /** Posts `data` to the program as if from `source` (the parent by default). */
+    post(data: unknown, source: unknown = parent) {
+      for (const fn of listeners.message ?? []) fn({ data, source });
+    },
   };
 }
 
@@ -216,5 +250,62 @@ describe("embed-theme script", () => {
   it("ignores a payload that is not a JSON object", () => {
     expect(run(`#~${payload("nope")}`).styleId).toBeUndefined();
     expect(run(`#~${payload(null)}`).styleId).toBeUndefined();
+  });
+});
+
+describe("embed-theme messages", () => {
+  const message = (theme: unknown) => ({ type: "undocs:embed-theme", theme: payload(theme) });
+
+  it("listens only in a themed embed", () => {
+    expect(run(`#~${payload({ p: "red" })}`, { embedded: true }).listening).toBe(1);
+    expect(run(`#~${payload({ p: "red" })}`).listening).toBe(0);
+    expect(run("", { embedded: true }).listening).toBe(0);
+    expect(run("#installation", { embedded: true }).listening).toBe(0);
+  });
+
+  it("replaces the tokens in the same tag and pins the mode", () => {
+    const out = run(`#~${payload({ p: "red", d: { p: "blue" }, m: "d" })}`, {
+      embedded: true,
+      initialClass: ["light"],
+    });
+    out.post(message({ fg: "#111", m: "l" }));
+    expect(out.styles).toBe(1);
+    expect(out.light).toEqual({ "--foreground": "#111" });
+    expect(out.dark).toEqual({});
+    expect(out.selectors).toEqual([":root:root:root", ".dark:root:root"]);
+    expect(out.classes).toEqual(["light"]);
+    expect(out.forced).toBe("light");
+    expect(out.fired).toEqual(["undocs:embed-theme"]);
+  });
+
+  it("keeps the mode when the message has no `m`", () => {
+    const out = run(`#~${payload({ m: "d" })}`, { embedded: true });
+    out.post(message({ p: "red" }));
+    expect(out.forced).toBe("dark");
+    expect(out.classes).toEqual(["dark"]);
+  });
+
+  it("makes the tag for a first valid payload when the fragment's was refused", () => {
+    const out = run("#~not-base64!!", { embedded: true });
+    out.post(message({ p: "red" }));
+    expect(out.styles).toBe(1);
+    expect(out.light).toEqual({ "--primary": "red" });
+  });
+
+  it("ignores other sources, other types and refused payloads", () => {
+    const out = run(`#~${payload({ p: "red" })}`, { embedded: true });
+    out.post(message({ p: "blue" }), {});
+    out.post({ type: "other", theme: payload({ p: "blue" }) });
+    out.post({ type: "undocs:embed-theme", theme: { p: "blue" } });
+    out.post({ type: "undocs:embed-theme", theme: "a".repeat(2049) });
+    out.post(null);
+    expect(out.light).toEqual({ "--primary": "red" });
+    expect(out.fired).toEqual([]);
+  });
+
+  it("applies a message's values under the fragment's rules", () => {
+    const out = run(`#~${payload({ p: "red" })}`, { embedded: true });
+    out.post(message({ p: "blue", mu: "url(https://evil.example/x)", display: "none" }));
+    expect(out.light).toEqual({ "--primary": "blue" });
   });
 });
