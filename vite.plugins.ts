@@ -3,7 +3,7 @@ import { glob, readFile } from "node:fs/promises";
 import type { Plugin, ViteDevServer } from "vite";
 import { generateAppConfig } from "./src/server/app-config.ts";
 import { DOCS_ICON_ASSET, docsIconFiles, resolveDocsIcon } from "./src/server/docs-public.ts";
-import { BUILTIN_ICONS } from "./src/app/builtin-icons.ts";
+import { BUILTIN_ICONS, CUSTOM_ICONS } from "./src/app/builtin-icons.ts";
 
 // DEV: reload the browser AND Nitro's cached SSR entry.
 //
@@ -43,7 +43,7 @@ export function undocsBuiltinIcons(): Plugin {
       // `getIconData` resolves aliases + inherits collection width/height, so each
       // entry is a self-contained `IconifyIcon` ready for Iconify's `addIcon`.
       const { getIconData } = await import("@iconify/utils");
-      const out: Record<string, unknown> = {};
+      const out: Record<string, unknown> = { ...CUSTOM_ICONS };
       for (const [collection, names] of Object.entries(BUILTIN_ICONS)) {
         const mod = await import(`@iconify-json/${collection}/icons.json`, {
           with: { type: "json" },

@@ -91,7 +91,28 @@ export const BUILTIN_ICONS: Record<string, string[]> = {
   ],
 };
 
+/**
+ * Icons no Iconify collection ships, as ready Iconify data under our own
+ * `undocs:` prefix. There is no API to fall back to for these.
+ */
+export const CUSTOM_ICONS: Record<
+  string,
+  { body: string; left?: number; top?: number; width: number; height: number }
+> = {
+  // https://upm.sh/favicon.svg, painted with `currentColor`.
+  "undocs:upm": {
+    body: '<path fill="currentColor" d="M51.3 0V54H12.5L0 41.5V0H18.7V37.8H32.6V0Z"/>',
+    left: -6.35,
+    top: -5,
+    width: 64,
+    height: 64,
+  },
+};
+
 /** Full `collection:name` ids of every bundled icon (e.g. `lucide:arrow-right`). */
-export const BUILTIN_ICON_NAMES: string[] = Object.entries(BUILTIN_ICONS).flatMap(
-  ([collection, names]) => names.map((name) => `${collection}:${name}`),
-);
+export const BUILTIN_ICON_NAMES: string[] = [
+  ...Object.entries(BUILTIN_ICONS).flatMap(([collection, names]) =>
+    names.map((name) => `${collection}:${name}`),
+  ),
+  ...Object.keys(CUSTOM_ICONS),
+];
