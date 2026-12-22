@@ -22,7 +22,7 @@ export interface UndocsServerContext {
   asyncData: Map<string, any>;
   /** `useState` refs for this request. */
   state: Map<string, any>;
-  /** Request-scoped `$fetch` (loopback base URL = the incoming request origin). */
+  /** `$fetch` dispatching `/api/docs/*` in-process through Nitro. */
   fetch: $Fetch;
   /**
    * Icon names (`collection:name`) requested during this render. `Icon.vue`

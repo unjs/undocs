@@ -10,9 +10,9 @@
  * hydrates instead of building from scratch.
  *
  * Per request we:
- *   1. build a request-scoped `$fetch` (Nitro's internal `$fetch` when present —
- *      no network — else a same-origin loopback) and an empty per-request store
- *      (`ssr/server-context.ts`), so concurrent renders never share state;
+ *   1. create an empty per-request store (`ssr/server-context.ts`) holding a
+ *      `$fetch` that dispatches in-process through Nitro (no network), so
+ *      concurrent renders never share state;
  *   2. render `Suspense > app.vue` under a memory-history router at the request
  *      URL, inside the AsyncLocalStorage context so `useAsyncData`/`useState` and
  *      the content `$fetch` resolve against this request's store;
@@ -26,8 +26,9 @@
 import { createSSRApp, h, Suspense } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { createHead, transformHtmlTemplate } from "@unhead/vue/server";
-import { $fetch as ofetch, type $Fetch } from "ofetch";
+import { $fetch as ofetch } from "ofetch";
 import { getIcon, iconLoaded, loadIcon } from "@iconify/vue";
+import { fetch as nitroFetch } from "nitro";
 import { defineHandler, writeEarlyHints } from "nitro/h3";
 
 // `?assets=client` is Nitro's fullstack virtual module: the client entry manifest
@@ -75,6 +76,12 @@ import { registerUserComponents } from "@app/user-theme.ts";
 // module load — so the very first render emits their real SVGs with no Iconify-API
 // call. They're excluded from the page payload below (the client bundles them).
 seedBuiltinIcons();
+
+// Rooted paths (`/api/docs/*`) go through Nitro's in-process `fetch`, never a
+// loopback to the request's own origin: the prerender worker does not listen on
+// the origin its requests carry, so there every loopback fetch fails, and the
+// pages bake without their data. Stateless, so sharing it across requests is safe.
+const reqFetch = ofetch.create({}, { fetch: nitroFetch as typeof globalThis.fetch });
 
 /** Render a root (app or error page) at `routePath` within the request context. */
 async function renderRoot(
@@ -265,12 +272,6 @@ const handler = defineHandler(async (event): Promise<Response> => {
   // `event.url` is h3's already-parsed `URL` for the request.
   const { url } = event;
   const routePath = url.pathname + url.search;
-
-  // Prefer Nitro's internal `$fetch` (resolves `/api/docs/*` in-process, no
-  // network) when present; otherwise loopback to the request origin.
-  const internal = (globalThis as any).$fetch as $Fetch | undefined;
-  const reqFetch: $Fetch =
-    typeof internal === "function" ? internal : ofetch.create({ baseURL: url.origin });
 
   // Nitro's prerenderer tags each request with an `x-nitro-prerender` header (the
   // route being baked) — our per-request "is this a prerender pass" signal.
