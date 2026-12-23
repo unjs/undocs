@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useAsyncData } from "@app/composables/useAsyncData.ts";
 import { useSponsors, type Sponsors } from "@app/composables/useSponsors.ts";
+import { resizeAvatar } from "@app/utils/avatar.ts";
 import Avatar from "@app/components/ui/Avatar.vue";
 import Button from "@app/components/ui/Button.vue";
 import PageSection from "@app/components/blocks/PageSection.vue";
@@ -46,7 +47,7 @@ const { data: sponsors } = await useAsyncData("sponsors", () => useSponsors(), {
           >
             <img
               v-if="s.image"
-              :src="s.image"
+              :src="resizeAvatar(s.image, i === 0 ? 80 : 48)"
               :alt="s.name"
               class="object-contain rounded-lg grayscale"
               :style="{
@@ -63,14 +64,19 @@ const { data: sponsors } = await useAsyncData("sponsors", () => useSponsors(), {
       <div class="flex flex-wrap justify-center gap-2">
         <Tooltip v-for="s in sponsors.sponsors[2]" :key="s.name" :text="s.name" :delay-duration="0">
           <a :href="s.website" target="_blank" class="opacity-80 hover:opacity-100">
-            <Avatar :alt="s.name" :src="s.image" size="2xl" class="grayscale" />
+            <Avatar
+              :alt="s.name"
+              :src="s.image && resizeAvatar(s.image, 44)"
+              size="2xl"
+              class="grayscale"
+            />
           </a>
         </Tooltip>
       </div>
       <div class="flex flex-wrap justify-center gap-1">
         <Tooltip v-for="s in sponsors.sponsors[3]" :key="s.name" :text="s.name" :delay-duration="0">
           <a :href="s.website" target="_blank" class="opacity-80 hover:opacity-100">
-            <Avatar :alt="s.name" :src="s.image" class="grayscale" />
+            <Avatar :alt="s.name" :src="s.image && resizeAvatar(s.image, 32)" class="grayscale" />
           </a>
         </Tooltip>
       </div>
