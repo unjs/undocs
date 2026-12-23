@@ -75,7 +75,7 @@ describe("resolveLanding", () => {
     });
 
     it("drops the landing for flat docs — the root page is the home page", () => {
-      // The starter template: one `README.md` and nothing else.
+      // The starter template: a `README.md` and one more flat page.
       expect(resolveLanding({}, [rootPage])).toBe(false);
       expect(resolveLanding({}, [rootPage, page("/another")])).toBe(false);
       expect(resolveLanding({}, [rootPage, page("/another"), page("/faq")])).toBe(false);
@@ -302,8 +302,8 @@ describe("countNavRows", () => {
   });
 
   it("reports the single-row cases the sidebar is dropped for", () => {
-    // The template: one page, so the aside could only link to the page already
-    // on screen.
+    // A one-page docs set: the aside could only link to the page already on
+    // screen.
     expect(countNavRows([rootPage])).toBe(1);
     expect(countNavRows([])).toBe(0);
     expect(countNavRows(undefined)).toBe(0);
