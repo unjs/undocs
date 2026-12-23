@@ -2,6 +2,7 @@
 import { useAsyncData } from "@app/composables/useAsyncData.ts";
 import { useAppConfig } from "@app/composables/useAppConfig.ts";
 import { useContributors } from "@app/composables/useContributors.ts";
+import { resizeAvatar } from "@app/utils/avatar.ts";
 import Avatar from "@app/components/ui/Avatar.vue";
 import Button from "@app/components/ui/Button.vue";
 import PageSection from "@app/components/blocks/PageSection.vue";
@@ -37,7 +38,7 @@ const { data: contributors } = await useAsyncData("contributors", () => useContr
     <div class="flex flex-wrap justify-center gap-2">
       <Tooltip v-for="c in contributors" :key="c.username" :text="c.name" :delay-duration="0">
         <a :href="c.profile" target="_blank" class="opacity-80 hover:opacity-100">
-          <Avatar :alt="c.name" :src="c.avatar" size="3xl" class="grayscale" />
+          <Avatar :alt="c.name" :src="resizeAvatar(c.avatar, 48)" size="3xl" class="grayscale" />
         </a>
       </Tooltip>
     </div>
