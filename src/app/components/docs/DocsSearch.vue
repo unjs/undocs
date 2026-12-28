@@ -479,8 +479,7 @@ onUnmounted(() => {
                   :key="i"
                   ><mark v-if="seg.mark" class="rounded bg-brand/15 font-semibold text-brand">{{
                     seg.text
-                  }}</mark
-                  ><template v-else>{{ seg.text }}</template></template
+                  }}</mark><template v-else>{{ seg.text }}</template></template
                 >
               </span>
             </span>
@@ -497,8 +496,7 @@ onUnmounted(() => {
                 :key="i"
                 ><mark v-if="seg.mark" class="bg-transparent font-medium text-foreground">{{
                   seg.text
-                }}</mark
-                ><template v-else>{{ seg.text }}</template></template
+                }}</mark><template v-else>{{ seg.text }}</template></template
               >
             </span>
           </button>
@@ -527,8 +525,7 @@ onUnmounted(() => {
                   <template v-for="(seg, i) in highlight(s.heading, s.terms)" :key="i"
                     ><mark v-if="seg.mark" class="rounded bg-brand/15 font-semibold text-brand">{{
                       seg.text
-                    }}</mark
-                    ><template v-else>{{ seg.text }}</template></template
+                    }}</mark><template v-else>{{ seg.text }}</template></template
                   >
                 </span>
               </span>
@@ -539,8 +536,7 @@ onUnmounted(() => {
                 <template v-for="(seg, i) in snippet(s.section.content, s.terms)" :key="i"
                   ><mark v-if="seg.mark" class="bg-transparent font-medium text-foreground">{{
                     seg.text
-                  }}</mark
-                  ><template v-else>{{ seg.text }}</template></template
+                  }}</mark><template v-else>{{ seg.text }}</template></template
                 >
               </span>
             </button>
