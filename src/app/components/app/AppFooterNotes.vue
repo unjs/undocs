@@ -28,8 +28,7 @@ const appConfig = useAppConfig();
       <template v-if="appConfig.docs.shortDescription">
         &nbsp;<span class="text-muted-foreground">{{
           appConfig.docs.shortDescription.replace(/\.$/, "")
-        }}</span
-        >.
+        }}</span>.
       </template>
     </p>
   </div>

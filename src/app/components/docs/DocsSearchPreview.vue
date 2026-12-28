@@ -182,8 +182,7 @@ function headingClass(depth: number | undefined): string {
                 <template v-for="(seg, s) in highlight(block.text, terms)" :key="s"
                   ><mark v-if="seg.mark" class="rounded-sm bg-brand/15 text-brand">{{
                     seg.text
-                  }}</mark
-                  ><template v-else>{{ seg.text }}</template></template
+                  }}</mark><template v-else>{{ seg.text }}</template></template
                 >
               </h3>
 
@@ -200,8 +199,7 @@ function headingClass(depth: number | undefined): string {
                 <template v-for="(seg, s) in highlight(block.text, terms)" :key="s"
                   ><mark v-if="seg.mark" class="rounded-sm bg-brand/15 text-brand">{{
                     seg.text
-                  }}</mark
-                  ><template v-else>{{ seg.text }}</template></template
+                  }}</mark><template v-else>{{ seg.text }}</template></template
                 >
               </p>
             </template>
