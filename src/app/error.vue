@@ -231,8 +231,7 @@ const guessQuery = computed(() => {
             Nothing in these docs lives at
             <code
               class="bg-muted text-foreground rounded-sm px-1.5 py-0.5 font-mono text-copy-14 break-all"
-              >{{ requestedPath || "this address" }}</code
-            >.
+              >{{ requestedPath || "this address" }}</code>.
           </p>
           <p v-else class="text-copy-16 text-muted-foreground mt-3">{{ message }}</p>
 
